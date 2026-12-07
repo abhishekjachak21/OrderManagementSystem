@@ -16,7 +16,7 @@ Start the services and submit an order. The response should contain X-Correlatio
 
     curl -i -H 'X-Correlation-ID: oms-demo-001' \
       -H 'Content-Type: application/json' \
-      -d '{"productId":1,"quantity":1,"paymentMethod":"SUCCESS"}' \
+      -d '{"productId":1,"quantity":1,"paymentMethod":"CARD"}' \
       http://localhost:8081/orders
 
 Find oms-demo-001 in each service's output. The service field identifies which application emitted each event.
