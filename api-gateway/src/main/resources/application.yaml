@@ -11,28 +11,17 @@ spring:
       server:
         webflux:
           routes:
-<<<<<<< HEAD
             - id: order-service
               uri: lb://ORDER-SERVICE
-=======
-
-            - id: order-service
-              uri: http://localhost:8081
->>>>>>> c7c0dc9 (correlational id filter implmntd)
               predicates:
                 - Path=/orders/**
 
             - id: product-service
-<<<<<<< HEAD
               uri: lb://PRODUCT-SERVICE
-=======
-              uri: http://localhost:8082
->>>>>>> c7c0dc9 (correlational id filter implmntd)
               predicates:
                 - Path=/products/**
 
             - id: payment-service
-<<<<<<< HEAD
               uri: lb://PAYMENT-SERVICE
               predicates:
                 - Path=/payments/**
@@ -41,12 +30,5 @@ eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
-
   instance:
     prefer-ip-address: true
-
-=======
-              uri: http://localhost:8083
-              predicates:
-                - Path=/payments/**
->>>>>>> c7c0dc9 (correlational id filter implmntd)
