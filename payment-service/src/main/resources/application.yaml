@@ -1,21 +1,30 @@
-
 server:
   port: 8083
 
 spring:
   application:
     name: payment-service
-
-
-
-
   datasource:
     url: jdbc:postgresql://localhost:5432/payment_db
     username: postgres
     password: postgres
-
   jpa:
     hibernate:
       ddl-auto: update
+    show-sql: false
 
-    show-sql: true
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+  instance:
+    prefer-ip-address: true
+
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    root: INFO
+    com.example.paymentservice: INFO
