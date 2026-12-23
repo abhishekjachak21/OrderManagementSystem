@@ -11,13 +11,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.github.resilience4j.retry.annotation.Retry;
 
 @Component
 public class ProductClient {
 
     private final RestClient restClient;
-    private static final Logger log =
-            LoggerFactory.getLogger(ProductClient.class);
+    private static final Logger log = LoggerFactory.getLogger(ProductClient.class);
+
 
     public ProductClient(
             RestClient.Builder builder,
@@ -49,11 +50,31 @@ public class ProductClient {
                 .build();
     }
 
+//    public ProductResponse getProduct(Long productId) {
+//        return restClient.get()
+//                .uri("/products/{id}", productId)
+//                .retrieve()
+//                .body(ProductResponse.class);
+//    }
+
+    @Retry(name = "productService")
     public ProductResponse getProduct(Long productId) {
-        return restClient.get()
-                .uri("/products/{id}", productId)
-                .retrieve()
-                .body(ProductResponse.class);
+
+        long startTime = System.nanoTime();
+
+        try {
+            return restClient.get()
+                    .uri("/products/{id}", productId)
+                    .retrieve()
+                    .body(ProductResponse.class);
+
+        } finally {
+            long durationMs =
+                    (System.nanoTime() - startTime) / 1_000_000;
+
+            log.info("Product getProduct call completed in {} ms",
+                    durationMs);
+        }
     }
 
     public boolean checkAvailability(Long productId, Integer quantity) {

@@ -49,7 +49,6 @@ public class ProductService {
 //    public ProductResponse getProduct(Long id) {
 //        log.info("Fetching product productId={}", id);
 //
-//
 //        try {
 //            log.info("Simulating 5-second delay...");
 //            Thread.sleep(5000);

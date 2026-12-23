@@ -19,6 +19,15 @@ oms:
       connect-timeout: 2s
       read-timeout: 3s
 
+resilience4j:
+  retry:
+    instances:
+      productService:
+        maxAttempts: 3
+        waitDuration: 1s
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+
 eureka:
   client:
     service-url:
