@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import io.github.resilience4j.retry.annotation.Retry;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 
 @Component
 public class ProductClient {
@@ -58,6 +59,7 @@ public class ProductClient {
 //    }
 
     @Retry(name = "productService")
+    @CircuitBreaker(name = "productServiceCircuitBreaker")
     public ProductResponse getProduct(Long productId) {
 
         long startTime = System.nanoTime();

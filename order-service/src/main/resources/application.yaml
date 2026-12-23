@@ -28,6 +28,18 @@ resilience4j:
         retryExceptions:
           - org.springframework.web.client.ResourceAccessException
 
+  circuitbreaker:
+    instances:
+      productServiceCircuitBreaker:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 10
+        failureRateThreshold: 80
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 5
+        recordExceptions:
+          - org.springframework.web.client.ResourceAccessException
+
 eureka:
   client:
     service-url:
@@ -40,7 +52,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,circuitbreakers,circuitbreakerevents
   endpoint:
     health:
       probes:
