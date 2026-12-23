@@ -3,6 +3,7 @@ package com.example.orderservice.client;
 
 import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.dto.StockUpdateRequest;
+import com.example.orderservice.exception.ProductServiceUnavailableException;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.client.ClientHttpRequestFactory;
@@ -58,7 +59,7 @@ public class ProductClient {
 //                .body(ProductResponse.class);
 //    }
 
-    @Retry(name = "productService")
+    @Retry(name = "productService", fallbackMethod = "getProductFallback")
     @CircuitBreaker(name = "productServiceCircuitBreaker")
     public ProductResponse getProduct(Long productId) {
 
@@ -77,6 +78,20 @@ public class ProductClient {
             log.info("Product getProduct call completed in {} ms",
                     durationMs);
         }
+    }
+
+    private ProductResponse getProductFallback(Long productId, Throwable exception) {
+
+        log.error(
+                "Product Service unavailable for productId: {}. Reason: {}",
+                productId,
+                exception.getMessage()
+        );
+
+        throw new ProductServiceUnavailableException(
+                "Product Service is currently unavailable. Please try again later.",
+                exception
+        );
     }
 
     public boolean checkAvailability(Long productId, Integer quantity) {
