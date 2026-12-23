@@ -1,41 +1,77 @@
+
 package com.example.orderservice.client;
 
 import com.example.orderservice.dto.ProductResponse;
 import com.example.orderservice.dto.StockUpdateRequest;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class ProductClient {
-    private final RestClient restClient;
 
-    public ProductClient(RestClient.Builder builder) {
-        ClientHttpRequestInterceptor correlationInterceptor = (request, body, execution) -> {
-            String correlationId = MDC.get("correlationId");
-            if (correlationId != null) request.getHeaders().set("X-Correlation-ID", correlationId);
-            return execution.execute(request, body);
-        };
+    private final RestClient restClient;
+    private static final Logger log =
+            LoggerFactory.getLogger(ProductClient.class);
+
+    public ProductClient(
+            RestClient.Builder builder,
+            @Qualifier("productServiceRequestFactory")
+            ClientHttpRequestFactory productRequestFactory) {
+
+        ClientHttpRequestInterceptor correlationInterceptor =
+                (request, body, execution) -> {
+
+                    String correlationId = MDC.get("correlationId");
+
+                    if (correlationId != null) {
+                        request.getHeaders()
+                                .set("X-Correlation-ID", correlationId);
+                    }
+
+                    return execution.execute(request, body);
+                };
+
+        log.info("Product HTTP Request Factory: {}",
+                productRequestFactory.getClass().getName());
+
         this.restClient = builder
-                .baseUrl(System.getenv().getOrDefault("PRODUCT_SERVICE_URL", "http://localhost:8082"))
+                .baseUrl(System.getenv().getOrDefault(
+                        "PRODUCT_SERVICE_URL",
+                        "http://localhost:8082"))
+                .requestFactory(productRequestFactory)
                 .requestInterceptor(correlationInterceptor)
                 .build();
     }
 
     public ProductResponse getProduct(Long productId) {
-        return restClient.get().uri("/products/{id}", productId).retrieve().body(ProductResponse.class);
+        return restClient.get()
+                .uri("/products/{id}", productId)
+                .retrieve()
+                .body(ProductResponse.class);
     }
 
     public boolean checkAvailability(Long productId, Integer quantity) {
-        return Boolean.TRUE.equals(restClient.get()
-                .uri(uriBuilder -> uriBuilder.path("/products/{id}/availability")
-                        .queryParam("quantity", quantity).build(productId))
-                .retrieve().body(Boolean.class));
+        return Boolean.TRUE.equals(
+                restClient.get()
+                        .uri(uriBuilder -> uriBuilder
+                                .path("/products/{id}/availability")
+                                .queryParam("quantity", quantity)
+                                .build(productId))
+                        .retrieve()
+                        .body(Boolean.class));
     }
 
     public void reduceStock(Long productId, Integer quantity) {
-        restClient.put().uri("/products/{id}/stock", productId)
-                .body(new StockUpdateRequest(quantity)).retrieve().toBodilessEntity();
+        restClient.put()
+                .uri("/products/{id}/stock", productId)
+                .body(new StockUpdateRequest(quantity))
+                .retrieve()
+                .toBodilessEntity();
     }
 }

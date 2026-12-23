@@ -1,3 +1,4 @@
+
 package com.example.orderservice.service;
 
 import com.example.orderservice.client.PaymentClient;
@@ -17,24 +18,43 @@ import java.time.LocalDateTime;
 @Service
 @RequiredArgsConstructor
 public class OrderService {
+
     private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+
     private final OrderRepository orderRepository;
     private final ProductClient productClient;
     private final PaymentClient paymentClient;
 
     public OrderResponse createOrder(CreateOrderRequest request) {
-        log.info("Order creation started productId={} quantity={}", request.productId(), request.quantity());
+        log.info(
+                "Order creation started productId={} quantity={}",
+                request.productId(),
+                request.quantity()
+        );
+
         ProductResponse product = productClient.getProduct(request.productId());
+
         log.debug("Product details retrieved productId={}", request.productId());
 
-        boolean available = productClient.checkAvailability(request.productId(), request.quantity());
+        boolean available = productClient.checkAvailability(
+                request.productId(),
+                request.quantity()
+        );
+
         if (!available) {
-            log.warn("Order rejected due to insufficient stock productId={} quantity={}",
-                    request.productId(), request.quantity());
+            log.warn(
+                    "Order rejected due to insufficient stock productId={} quantity={}",
+                    request.productId(),
+                    request.quantity()
+            );
+
             throw new RuntimeException("Insufficient stock");
         }
 
-        BigDecimal amount = product.price().multiply(BigDecimal.valueOf(request.quantity()));
+        BigDecimal amount = product.price().multiply(
+                BigDecimal.valueOf(request.quantity())
+        );
+
         Order order = new Order();
         order.setProductId(request.productId());
         order.setQuantity(request.quantity());
@@ -43,43 +63,89 @@ public class OrderService {
         order.setCreatedAt(LocalDateTime.now());
 
         Order savedOrder = orderRepository.save(order);
-        log.info("Order persisted orderId={} status={}", savedOrder.getId(), savedOrder.getStatus());
+
+        log.info(
+                "Order persisted orderId={} status={}",
+                savedOrder.getId(),
+                savedOrder.getStatus()
+        );
+
         log.info("Payment processing started orderId={}", savedOrder.getId());
 
         PaymentResponse payment = paymentClient.processPayment(
-                new PaymentRequest(savedOrder.getId(), amount, request.paymentMethod()));
+                new PaymentRequest(
+                        savedOrder.getId(),
+                        amount,
+                        request.paymentMethod()
+                )
+        );
 
         if (payment.status() == PaymentStatus.FAILED) {
             savedOrder.setStatus(OrderStatus.PAYMENT_FAILED);
             savedOrder.setPaymentId(payment.paymentId());
+
             orderRepository.save(savedOrder);
-            log.warn("Payment failed orderId={} paymentId={}", savedOrder.getId(), payment.paymentId());
+
+            log.warn(
+                    "Payment failed orderId={} paymentId={}",
+                    savedOrder.getId(),
+                    payment.paymentId()
+            );
+
             return toResponse(savedOrder);
         }
 
-        log.info("Payment succeeded orderId={} paymentId={}", savedOrder.getId(), payment.paymentId());
-        productClient.reduceStock(request.productId(), request.quantity());
-        log.info("Product stock reduced orderId={} productId={} quantity={}",
-                savedOrder.getId(), request.productId(), request.quantity());
+        log.info(
+                "Payment succeeded orderId={} paymentId={}",
+                savedOrder.getId(),
+                payment.paymentId()
+        );
+
+        productClient.reduceStock(
+                request.productId(),
+                request.quantity()
+        );
+
+        log.info(
+                "Product stock reduced orderId={} productId={} quantity={}",
+                savedOrder.getId(),
+                request.productId(),
+                request.quantity()
+        );
 
         savedOrder.setStatus(OrderStatus.CONFIRMED);
         savedOrder.setPaymentId(payment.paymentId());
+
         Order finalOrder = orderRepository.save(savedOrder);
-        log.info("Order confirmed orderId={} paymentId={}", finalOrder.getId(), payment.paymentId());
+
+        log.info(
+                "Order confirmed orderId={} paymentId={}",
+                finalOrder.getId(),
+                payment.paymentId()
+        );
+
         return toResponse(finalOrder);
     }
 
     public OrderResponse getOrder(Long id) {
         log.debug("Fetching order orderId={}", id);
+
         Order order = orderRepository.findById(id).orElseThrow(() -> {
             log.warn("Order not found orderId={}", id);
             return new RuntimeException("Order not found");
         });
+
         return toResponse(order);
     }
 
     private OrderResponse toResponse(Order order) {
-        return new OrderResponse(order.getId(), order.getProductId(), order.getQuantity(),
-                order.getAmount(), order.getStatus(), order.getPaymentId());
+        return new OrderResponse(
+                order.getId(),
+                order.getProductId(),
+                order.getQuantity(),
+                order.getAmount(),
+                order.getStatus(),
+                order.getPaymentId()
+        );
     }
 }
