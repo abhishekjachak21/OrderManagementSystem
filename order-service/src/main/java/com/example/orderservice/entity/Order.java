@@ -36,7 +36,7 @@ public class Order {
     private PaymentMethod paymentMethod;
 
     /** Optional client key makes retries of POST /orders refer to one order. */
-    @Column(name = "idempotency_key", unique = true, length = 100)
+    @Column(name = "idempotency_key", length = 100)
     private String idempotencyKey;
 
     private LocalDateTime createdAt;
