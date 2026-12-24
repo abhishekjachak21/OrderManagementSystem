@@ -15,12 +15,17 @@ public class PaymentController {
 
     @PostMapping
     public PaymentResponse processPayment(@RequestBody PaymentRequest request) {
-
         return paymentService.processPayment(request);
     }
 
     @GetMapping("/order/{orderId}")
     public PaymentResponse getPaymentByOrderId(@PathVariable Long orderId) {
         return paymentService.getPaymentByOrderId(orderId);
+    }
+
+    /** Idempotent compensation endpoint for refunding a successful payment. */
+    @PutMapping("/order/{orderId}/refund")
+    public PaymentResponse refundPayment(@PathVariable Long orderId) {
+        return paymentService.refundPayment(orderId);
     }
 }
