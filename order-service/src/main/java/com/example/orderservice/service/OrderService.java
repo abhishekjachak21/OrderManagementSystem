@@ -56,7 +56,31 @@ public class OrderService {
         order.setStatus(OrderStatus.CREATED);
         order.setCreatedAt(LocalDateTime.now());
 
-        Order saved = orderRepository.save(order);
+        Order saved;
+        try {
+            saved = orderRepository.save(order);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            /*
+             * Two requests can both pass the initial lookup. The unique
+             * database constraint decides the winner; the losing request
+             * reloads that committed order instead of returning HTTP 500.
+             */
+            if (key == null) {
+                throw exception;
+            }
+
+            Order concurrentOrder = orderRepository.findByIdempotencyKey(key).orElse(null);
+            if (concurrentOrder == null) {
+                // The violation was caused by a different constraint.
+                throw exception;
+            }
+
+            verifySameRequest(concurrentOrder, request);
+            log.info("Concurrent idempotent request detected; reusing orderId={}",
+                    concurrentOrder.getId());
+            return advanceSaga(concurrentOrder);
+        }
+
         log.info("Order persisted orderId={} status={}", saved.getId(), saved.getStatus());
         return advanceSaga(saved);
     }
